@@ -1,0 +1,11 @@
+services:
+  - type: web
+    name: jol-energy-bi-dashboard
+    runtime: python
+    region: oregon
+    buildCommand: pip install -r requirements.txt
+    startCommand: gunicorn app:app
+    envVars:
+      - key: RUN_DB_INIT
+        value: "1"
+

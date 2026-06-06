@@ -9,9 +9,22 @@ from datetime import datetime
 app = Flask(__name__)
 
 
+def auto_init_db():
+    # On Render/Gunicorn, __main__ won’t run. Control demo DB init via env var.
+    # Also prevents repeated reseeding when multiple workers start.
+    import os
+
+    if os.getenv("RUN_DB_INIT", "0") == "1":
+        init_db()
+
+
+auto_init_db()
+
+
 # ─────────────────────────────────────────────────────────────────────────────
 # PAGES
 # ─────────────────────────────────────────────────────────────────────────────
+
 
 @app.route("/")
 def dashboard():

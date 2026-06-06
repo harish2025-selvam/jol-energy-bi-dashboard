@@ -1,0 +1,19 @@
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+*.egg-info/
+
+# Virtual env
+venv/
+.venv/
+
+# Local database (do not rely on committed DB)
+jol_energy.db
+
+# Render / misc
+.DS_Store
+.env
+*.log
+
