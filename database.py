@@ -3,9 +3,11 @@ JOL Energy BI Dashboard - Database Setup & Demo Data
 """
 import sqlite3
 import random
+import os
 from datetime import datetime, timedelta
 
-DB_PATH = "jol_energy.db"
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+DB_PATH = os.path.join(BASE_DIR, "jol_energy.db")
 
 CITIES = ["Chennai", "Coimbatore", "Tiruppur", "Erode", "Salem",
           "Hosur", "Trichy", "Madurai", "Bengaluru", "Mysuru", "Kochi", "Hyderabad"]
