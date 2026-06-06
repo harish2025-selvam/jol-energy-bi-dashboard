@@ -101,7 +101,7 @@ def api_kpis():
         "monthly_collection_volume": monthly_volume,
         "lois_received": lois_count,
         "revenue_potential_inr": revenue_potential,
-        "supplier_conversion_rate": supplier_conv_rate,
+"supplier_conversion_rate": supplier_conv_rate,
 
         "buyer_conversion_rate": round((
             c.execute("SELECT COUNT(*) FROM buyers WHERE stage IN ('Discussion Stage','LOI Received')").fetchone()[0] /
@@ -109,12 +109,13 @@ def api_kpis():
         ) * 100, 1),
 
         "lead_qualification_rate": round((
-            qualified_suppliers / max(1, c.execute("SELECT COUNT(*) FROM suppliers WHERE stage='Lead'").fetchone()[0])
+            qualified_suppliers / max(1, total_suppliers)
         ) * 100, 1),
 
         "loi_success_rate": round((
             lois_count / max(1, (qualified_suppliers + c.execute("SELECT COUNT(*) FROM buyers WHERE stage IN ('Discussion Stage','LOI Received')").fetchone()[0]))
         ) * 100, 2),
+
 
         "monthly_growth_percentage": 0,
         "city_contribution_pct": 0
