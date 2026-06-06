@@ -1,0 +1,109 @@
+{% extends "base.html" %}
+{% block title %}Market Intelligence – JOL Energy{% endblock %}
+{% block page_title %}Market Intelligence{% endblock %}
+
+{% block content %}
+<div class="row g-3 mb-3">
+  <div class="col-md-3">
+    <div class="kpi-card kpi-blue">
+      <div class="kpi-icon"><i class="bi bi-currency-dollar"></i></div>
+      <div class="kpi-body">
+        <div class="kpi-value" id="m-current-price">--</div>
+        <div class="kpi-label" id="m-current-material">Lithium Carbonate</div>
+      </div>
+    </div>
+  </div>
+  <div class="col-md-3">
+    <div class="kpi-card kpi-green">
+      <div class="kpi-icon"><i class="bi bi-arrow-repeat"></i></div>
+      <div class="kpi-body">
+        <div class="kpi-value" id="m-change-pct">--</div>
+        <div class="kpi-label">MoM % Change</div>
+      </div>
+    </div>
+  </div>
+  <div class="col-md-6 d-flex align-items-end">
+    <div class="w-100">
+      <label class="form-label text-muted mb-1">Select material</label>
+      <select id="materialSelect" class="form-select">
+        <option>Lithium Carbonate</option>
+        <option>Nickel</option>
+        <option>Cobalt</option>
+        <option>Battery Scrap</option>
+      </select>
+    </div>
+  </div>
+</div>
+
+<div class="row g-3">
+  <div class="col-12">
+    <div class="chart-card">
+      <div class="chart-header">Commodity Price Trends (USD/kg)</div>
+      <div class="chart-body" style="height:340px"><canvas id="marketAllPricesChart"></canvas></div>
+    </div>
+  </div>
+  <div class="col-12 mt-0">
+    <div class="chart-card">
+      <div class="chart-header">Trend Analysis — Selected Material</div>
+      <div class="chart-body" style="height:320px"><canvas id="marketSelectedTrendChart"></canvas></div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  function refreshSelected(material){
+    fetch(`/api/market/trend?material=${encodeURIComponent(material)}`).then(r=>r.json()).then(d=>{
+      makeLineChart('marketSelectedTrendChart', d.map(x=>x.month), d.map(x=>x.price_per_kg), '#3b82f6', `${material} Price`);
+    });
+    // current/latest + change
+    fetch('/api/market/latest').then(r=>r.json()).then(latest=>{
+      const row = latest.find(x=>x.material===material);
+      if(row){
+        document.getElementById('m-current-price').textContent = Number(row.price).toFixed(2);
+        document.getElementById('m-change-pct').textContent = row.change_pct + '%';
+        document.getElementById('m-current-material').textContent = material;
+      }
+    });
+  }
+
+  document.addEventListener('DOMContentLoaded', ()=>{
+    // All materials trend chart
+    fetch('/api/market/prices').then(r=>r.json()).then(d=>{
+      const materials = [...new Set(d.map(x=>x.material))];
+      const months = [...new Set(d.map(x=>x.month))].sort();
+      const colors = ['#3b82f6','#f59e0b','#10b981','#ef4444'];
+
+      const datasets = materials.map((mat,i)=>({
+        label: mat,
+        data: months.map(m=>{
+          const row = d.find(x=>x.material===mat && x.month===m);
+          return row ? row.price_per_kg : null;
+        }),
+        borderColor: colors[i%colors.length],
+        backgroundColor: colors[i%colors.length] + '22',
+        tension: 0.35,
+        fill: false,
+        pointRadius: 3
+      }));
+
+      new Chart(document.getElementById('marketAllPricesChart'), {
+        type:'line',
+        data:{labels:months, datasets},
+        options:{
+          responsive:true,
+          maintainAspectRatio:false,
+          plugins:{legend:{position:'bottom'}},
+          scales:{y:{beginAtZero:false}}
+        }
+      });
+    });
+
+    const select = document.getElementById('materialSelect');
+    select.addEventListener('change', ()=>refreshSelected(select.value));
+    refreshSelected(select.value);
+  });
+</script>
+{% endblock %}
+

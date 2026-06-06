@@ -1,0 +1,102 @@
+{% extends "base.html" %}
+{% block title %}Analytics & Insights – JOL Energy{% endblock %}
+{% block page_title %}Advanced Analytics & Insights{% endblock %}
+
+{% block content %}
+<div class="row g-3 mb-3">
+  <div class="col-12">
+    <div class="chart-card">
+      <div class="chart-header">Automatic Business Insights</div>
+      <div class="chart-body">
+        <div class="row g-3" id="insightsGrid"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="row g-3 mb-3">
+  <div class="col-md-6">
+    <div class="chart-card">
+      <div class="chart-header">Conversion Funnel (Counts)</div>
+      <div class="chart-body" style="height:340px"><canvas id="conversionFunnelChart"></canvas></div>
+    </div>
+  </div>
+  <div class="col-md-6">
+    <div class="chart-card">
+      <div class="chart-header">Recommendations</div>
+      <div class="chart-body">
+        <div id="recommendationsList" class="d-flex flex-column gap-2"></div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  document.addEventListener('DOMContentLoaded', ()=>{
+    fetch('/api/analytics/insights').then(r=>r.json()).then(d=>{
+      const grid = document.getElementById('insightsGrid');
+      grid.innerHTML = d.insights.map(item=>`
+        <div class="col-md-6">
+          <div class="kpi-card" style="height:100%">
+            <div class="kpi-icon"><div style="font-size:22px">${item.icon}</div></div>
+            <div class="kpi-body">
+              <div class="kpi-value" style="font-size:18px">${item.value}</div>
+              <div class="kpi-label">${item.title}</div>
+              <div style="color:rgba(255,255,255,.7);font-size:12px;margin-top:6px" class="text-muted">${item.detail||''}</div>
+            </div>
+          </div>
+        </div>
+      `).join('');
+
+      const recs = document.getElementById('recommendationsList');
+      recs.innerHTML = d.recommendations.map(rec=>{
+        let cls = rec.priority==='High' ? 'bg-danger bg-opacity-10 text-danger' :
+                  rec.priority==='Medium' ? 'bg-warning bg-opacity-10 text-warning' :
+                  'bg-success bg-opacity-10 text-success';
+        return `
+          <div class="p-3 border rounded-3 ${cls}">
+            <div class="d-flex justify-content-between align-items-center mb-2">
+              <strong>${rec.area}</strong>
+              <span class="badge ${rec.priority==='High'?'text-bg-danger':'text-bg-secondary'}">${rec.priority}</span>
+            </div>
+            <div style="font-size:13px">${rec.text}</div>
+          </div>
+        `;
+      }).join('');
+    });
+
+    // Conversion funnel chart
+    fetch('/api/analytics/conversion-funnel').then(r=>r.json()).then(d=>{
+      const stages = d.supplier_stages;
+      const supplier = d.supplier_counts;
+      const buyersStages = d.buyer_stages;
+      const buyers = d.buyer_counts;
+
+      new Chart(document.getElementById('conversionFunnelChart'), {
+        type:'bar',
+        data:{
+          labels: stages,
+          datasets:[{
+            label:'Suppliers',
+            data: supplier,
+            backgroundColor:'#3b82f6'
+          },{
+            label:'Buyers',
+            data: buyers,
+            backgroundColor:'#8b5cf6'
+          }]
+        },
+        options:{
+          responsive:true,
+          maintainAspectRatio:false,
+          plugins:{legend:{position:'bottom'}},
+          scales:{y:{beginAtZero:true}}
+        }
+      });
+    });
+  });
+</script>
+{% endblock %}
+

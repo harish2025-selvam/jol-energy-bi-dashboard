@@ -1,0 +1,79 @@
+{% extends "base.html" %}
+{% block title %}Collection Network – JOL Energy{% endblock %}
+{% block page_title %}Collection Network Analytics{% endblock %}
+
+{% block content %}
+<div class="row g-3 mb-3">
+  <div class="col-md-4">
+    <div class="chart-card">
+      <div class="chart-header"><span>Collection Volume by City</span></div>
+      <div class="chart-body"><canvas id="collByCityChart" style="height:200px"></canvas></div>
+    </div>
+  </div>
+  <div class="col-md-4">
+    <div class="chart-card">
+      <div class="chart-header"><span>Monthly Collection Trend</span></div>
+      <div class="chart-body"><canvas id="collMonthlyTrendChart" style="height:200px"></canvas></div>
+    </div>
+  </div>
+  <div class="col-md-4">
+    <div class="chart-card">
+      <div class="chart-header"><span>Partner Performance Ranking</span></div>
+      <div class="chart-body"><canvas id="collPartnerRankingChart" style="height:200px"></canvas></div>
+    </div>
+  </div>
+</div>
+
+<div class="row g-3">
+  <div class="col-12">
+    <div class="chart-card">
+      <div class="chart-header d-flex align-items-center justify-content-between">
+        <span>Geographic Coverage Map</span>
+        <small class="text-muted">Leaflet markers (demo coordinates)</small>
+      </div>
+      <div class="chart-body">
+        <div id="coverageMap" style="height:360px;border-radius:14px;overflow:hidden;border:1px solid var(--border);"></div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  document.addEventListener('DOMContentLoaded', ()=>{
+    fetch('/api/collection/by-city').then(r=>r.json()).then(d=>{
+      makeBarChart('collByCityChart', d.map(x=>x.city), d.map(x=>x.total_volume), ['#10b981','#22c55e','#16a34a','#84cc16','#65a30d','#4ade80','#2dd4bf']);
+    });
+
+    fetch('/api/collection/monthly-trend').then(r=>r.json()).then(d=>{
+      makeLineChart('collMonthlyTrendChart', d.map(x=>x.month), d.map(x=>x.volume), '#10b981', 'Collection Volume (kg)');
+    });
+
+    fetch('/api/collection/partner-ranking').then(r=>r.json()).then(d=>{
+      makeHorizontalBarChart('collPartnerRankingChart', d.map(x=>x.partner_name), d.map(x=>x.monthly_volume_kg));
+    });
+
+    // Map
+    const mapEl = document.getElementById('coverageMap');
+    const map = L.map(mapEl).setView([13.0827, 80.2707], 5);
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      maxZoom: 18,
+      attribution: '&copy; OpenStreetMap'
+    }).addTo(map);
+
+    fetch('/api/collection/map-data').then(r=>r.json()).then(d=>{
+      d.forEach(city=>{
+        const radius = Math.max(6, Math.min(22, Math.sqrt(city.volume)/10));
+        L.circle([city.lat, city.lng], {
+          color: '#10b981',
+          fillColor: '#10b981',
+          fillOpacity: 0.25,
+          radius: radius * 800
+        }).addTo(map).bindPopup(`<b>${city.city}</b><br/>Volume: ${Number(city.volume).toLocaleString()} kg<br/>Points: ${city.points}`);
+      });
+    });
+  });
+</script>
+{% endblock %}
+

@@ -1,0 +1,220 @@
+{% extends "base.html" %}
+{% block title %}Executive Dashboard – JOL Energy{% endblock %}
+{% block page_title %}Executive Dashboard{% endblock %}
+
+{% block content %}
+<!-- KPI Cards -->
+<div class="row g-3 mb-4" id="kpiCards">
+  <div class="col-6 col-md-3">
+    <div class="kpi-card kpi-blue">
+      <div class="kpi-icon"><i class="bi bi-people-fill"></i></div>
+      <div class="kpi-body">
+        <div class="kpi-value" id="kpi-total-suppliers">--</div>
+        <div class="kpi-label">Total Suppliers</div>
+      </div>
+    </div>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="kpi-card kpi-green">
+      <div class="kpi-icon"><i class="bi bi-check-circle-fill"></i></div>
+      <div class="kpi-body">
+        <div class="kpi-value" id="kpi-qualified-suppliers">--</div>
+        <div class="kpi-label">Qualified Suppliers</div>
+      </div>
+    </div>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="kpi-card kpi-orange">
+      <div class="kpi-icon"><i class="bi bi-building-fill"></i></div>
+      <div class="kpi-body">
+        <div class="kpi-value" id="kpi-total-buyers">--</div>
+        <div class="kpi-label">Total Buyers</div>
+      </div>
+    </div>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="kpi-card kpi-purple">
+      <div class="kpi-icon"><i class="bi bi-geo-fill"></i></div>
+      <div class="kpi-body">
+        <div class="kpi-value" id="kpi-collection-points">--</div>
+        <div class="kpi-label">Active Collection Points</div>
+      </div>
+    </div>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="kpi-card kpi-teal">
+      <div class="kpi-icon"><i class="bi bi-battery-half"></i></div>
+      <div class="kpi-body">
+        <div class="kpi-value" id="kpi-monthly-volume">--</div>
+        <div class="kpi-label">Monthly Volume (kg)</div>
+      </div>
+    </div>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="kpi-card kpi-red">
+      <div class="kpi-icon"><i class="bi bi-file-earmark-check-fill"></i></div>
+      <div class="kpi-body">
+        <div class="kpi-value" id="kpi-lois">--</div>
+        <div class="kpi-label">LOIs Received</div>
+      </div>
+    </div>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="kpi-card kpi-indigo">
+      <div class="kpi-icon"><i class="bi bi-currency-rupee"></i></div>
+      <div class="kpi-body">
+        <div class="kpi-value" id="kpi-revenue">--</div>
+        <div class="kpi-label">Revenue Potential</div>
+      </div>
+    </div>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="kpi-card kpi-pink">
+      <div class="kpi-icon"><i class="bi bi-arrow-up-right-circle-fill"></i></div>
+      <div class="kpi-body">
+        <div class="kpi-value" id="kpi-conversion">--</div>
+        <div class="kpi-label">Supplier Conv. Rate</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Charts Row 1 -->
+<div class="row g-3 mb-3">
+  <div class="col-md-4">
+    <div class="chart-card">
+      <div class="chart-header">
+        <span>Supplier Pipeline Funnel</span>
+      </div>
+      <div class="chart-body">
+        <canvas id="supplierFunnelChart" style="height:380px"></canvas>
+      </div>
+    </div>
+  </div>
+  <div class="col-md-4">
+    <div class="chart-card">
+      <div class="chart-header">
+        <span>Buyer Pipeline Funnel</span>
+      </div>
+      <div class="chart-body">
+        <canvas id="buyerFunnelChart" style="height:380px"></canvas>
+      </div>
+    </div>
+  </div>
+  <div class="col-md-4">
+    <div class="chart-card">
+      <div class="chart-header">
+        <span>Supplier Categories</span>
+      </div>
+      <div class="chart-body">
+        <canvas id="supplierCategoryChart" style="height:380px"></canvas>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Charts Row 2 -->
+<div class="row g-3 mb-3">
+  <div class="col-md-8">
+    <div class="chart-card">
+      <div class="chart-header">
+        <span>Monthly Collection Volume (kg)</span>
+      </div>
+      <div class="chart-body">
+        <canvas id="collectionTrendChart" style="height:380px"></canvas>
+      </div>
+    </div>
+  </div>
+  <div class="col-md-4">
+    <div class="chart-card">
+      <div class="chart-header">
+        <span>Product Demand Distribution</span>
+      </div>
+      <div class="chart-body">
+        <canvas id="productDemandChart" style="height:380px"></canvas>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Market Prices Row -->
+<div class="row g-3">
+  <div class="col-12">
+    <div class="chart-card">
+      <div class="chart-header">
+        <span>Commodity Price Trends (USD/kg)</span>
+      </div>
+      <div class="chart-body" style="height:260px">
+        <canvas id="marketTrendChart"></canvas>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+document.addEventListener("DOMContentLoaded", () => {
+  // KPIs
+  fetch("/api/kpis").then(r => r.json()).then(d => {
+    document.getElementById("kpi-total-suppliers").textContent = d.total_suppliers;
+    document.getElementById("kpi-qualified-suppliers").textContent = d.qualified_suppliers;
+    document.getElementById("kpi-total-buyers").textContent = d.total_buyers;
+    document.getElementById("kpi-collection-points").textContent = d.active_collection_points;
+    document.getElementById("kpi-monthly-volume").textContent = Number(d.monthly_collection_volume).toLocaleString();
+    document.getElementById("kpi-lois").textContent = d.lois_received;
+    document.getElementById("kpi-revenue").textContent = "₹" + (d.revenue_potential_inr / 1e7).toFixed(2) + " Cr";
+    const conv = Number(d.supplier_conversion_rate);
+    document.getElementById("kpi-conversion").textContent = (Number.isFinite(conv) ? conv : 0) + "%";
+  });
+
+  // Supplier Funnel
+  fetch("/api/suppliers/funnel").then(r => r.json()).then(d => {
+    makeBarChart("supplierFunnelChart", Object.keys(d), Object.values(d),
+      ["#3b82f6","#06b6d4","#10b981","#f59e0b","#ef4444"]);
+  });
+
+  // Buyer Funnel
+  fetch("/api/buyers/funnel").then(r => r.json()).then(d => {
+    makeBarChart("buyerFunnelChart", Object.keys(d), Object.values(d),
+      ["#8b5cf6","#a78bfa","#c084fc","#e879f9","#f43f5e"]);
+  });
+
+  // Supplier Categories
+  fetch("/api/suppliers/by-category").then(r => r.json()).then(d => {
+    makeDoughnutChart("supplierCategoryChart",
+      d.map(x => x.category.replace(" Company","").replace(" Center","")),
+      d.map(x => x.count));
+  });
+
+  // Collection Trend
+  fetch("/api/collection/monthly-trend").then(r => r.json()).then(d => {
+    makeLineChart("collectionTrendChart", d.map(x => x.month), d.map(x => x.volume), "#10b981", "Volume (kg)");
+  });
+
+  // Product Demand
+  fetch("/api/buyers/by-product").then(r => r.json()).then(d => {
+    makeDoughnutChart("productDemandChart", d.map(x => x.product_interest), d.map(x => x.count));
+  });
+
+  // Market Trend
+  fetch("/api/market/prices").then(r => r.json()).then(d => {
+    const materials = [...new Set(d.map(x => x.material))];
+    const months = [...new Set(d.map(x => x.month))].sort();
+    const colors = ["#3b82f6","#f59e0b","#10b981","#ef4444"];
+    const datasets = materials.map((mat, i) => ({
+      label: mat,
+      data: months.map(m => { const r = d.find(x => x.material === mat && x.month === m); return r ? r.price_per_kg : null; }),
+      borderColor: colors[i], backgroundColor: colors[i] + "22",
+      tension: 0.4, fill: false, pointRadius: 3
+    }));
+    new Chart(document.getElementById("marketTrendChart"), {
+      type: "line", data: { labels: months, datasets },
+      options: { responsive: true, maintainAspectRatio: false,
+        plugins: { legend: { position: "bottom", labels: { boxWidth: 12, font: { size: 11 } } } },
+        scales: { y: { beginAtZero: false } } }
+    });
+  });
+});
+</script>
+{% endblock %}

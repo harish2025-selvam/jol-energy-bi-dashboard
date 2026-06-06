@@ -1,0 +1,418 @@
+/* JOL Energy BI Dashboard — base styling */
+
+:root{
+  /* Enterprise palette */
+  --primary:#0b1b3a; /* Deep Blue */
+  --accent:#06b6d4;  /* Cyan */
+  --secondary:#10b981; /* Emerald */
+  --success:#22c55e;
+  --warning:#f59e0b;
+  --error:#ef4444;
+
+  --radius-xl:18px;
+  --radius-lg:16px;
+  --radius-md:12px;
+  --radius-sm:10px;
+
+  --bg:#0b1220;
+  --card:rgba(255,255,255,.06);
+  --card-2:rgba(255,255,255,.08);
+  --muted:rgba(255,255,255,.68);
+  --text:#e5e7eb;
+  --border:rgba(255,255,255,.10);
+  --border-2:rgba(255,255,255,.14);
+
+  --shadow-1: 0 10px 30px rgba(0,0,0,.25);
+  --shadow-2: 0 8px 18px rgba(0,0,0,.18);
+
+  --glass: rgba(255,255,255,.06);
+  --glass-2: rgba(255,255,255,.10);
+}
+
+/* Light mode */
+[data-theme="light"]{
+  --bg:#f5f7fb;
+  --card:rgba(255,255,255,.92);
+  --card-2:rgba(255,255,255,.86);
+  --muted:rgba(15,23,42,.62);
+  --text:#0f172a;
+  --border:rgba(15,23,42,.10);
+  --border-2:rgba(15,23,42,.14);
+
+  --shadow-1: 0 10px 30px rgba(15,23,42,.10);
+  --shadow-2: 0 8px 18px rgba(15,23,42,.08);
+
+  --glass: rgba(255,255,255,.70);
+  --glass-2: rgba(255,255,255,.85);
+}
+
+/* Dark mode (explicit) */
+[data-theme="dark"]{
+  --bg:#0b1220;
+  --card:rgba(255,255,255,.06);
+  --card-2:rgba(255,255,255,.08);
+  --muted:rgba(255,255,255,.68);
+  --text:#e5e7eb;
+  --border:rgba(255,255,255,.10);
+  --border-2:rgba(255,255,255,.14);
+
+  --shadow-1: 0 10px 30px rgba(0,0,0,.25);
+  --shadow-2: 0 8px 18px rgba(0,0,0,.18);
+
+  --glass: rgba(255,255,255,.06);
+  --glass-2: rgba(255,255,255,.10);
+}
+
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+
+body{
+  background:var(--bg);
+  color:var(--text);
+  min-height:100vh;
+  font-family: Inter, system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
+}
+
+
+/* Sidebar */
+.sidebar-toggle,
+.sidebar-toggle:focus{outline:none;}
+.sidebar{ /* base sidebar styling */
+  position:fixed;
+  top:0; left:0;
+  height:100vh;
+  width:260px;
+  background:var(--card);
+  border-right:1px solid var(--border);
+  padding:18px 14px;
+  display:flex;
+  flex-direction:column;
+  gap:14px;
+  z-index:1000;
+}
+
+.sidebar-brand{display:flex;align-items:center;gap:10px;padding:6px 6px 10px 6px;}
+.brand-logo i{font-size:20px;}
+.brand-name{font-weight:800;letter-spacing:.2px;display:block;}
+.brand-sub{font-size:12px;color:var(--muted);}
+
+.sidebar-nav{list-style:none;padding:0;margin:0;display:flex;flex-direction:column;gap:6px;}
+.nav-section-label{font-size:11px;color:var(--muted);margin:10px 8px 4px 8px;text-transform:uppercase;letter-spacing:.8px;}
+
+.nav-link{
+  display:flex;align-items:center;gap:10px;
+  color:var(--muted);
+  padding:10px 10px;
+  border-radius:10px;
+  text-decoration:none;
+  border:1px solid transparent;
+}
+.nav-link:hover{background:rgba(59,130,246,.10);color:var(--text);border-color:var(--border);}
+.nav-link.active{background:rgba(59,130,246,.18);color:var(--text);border-color:rgba(59,130,246,.35);} 
+
+/* Make sure text/icons inside badges are readable in dark mode */
+[data-theme="dark"] .nav-link,
+[data-theme="dark"] .sidebar-footer,
+[data-theme="dark"] .sidebar-brand,
+[data-theme="dark"] .version-tag,
+[data-theme="dark"] .theme-toggle,
+[data-theme="dark"] .topbar,
+[data-theme="dark"] .topbar *{
+  color: var(--text) !important;
+}
+
+/* Override any faint Bootstrap muted text so it stays visible */
+[data-theme="dark"] .text-muted{
+  color: rgba(229,231,235,.92) !important;
+}
+
+/* --- Dark-mode card/table/filter/badge visibility fixes --- */
+[data-theme="dark"] .data-card{
+  background: linear-gradient(180deg, var(--card-2), var(--card)) !important;
+  border-color: var(--border) !important;
+}
+[data-theme="dark"] .data-card-header{ font-weight:750; color:#000000;
+  background: linear-gradient(to right, rgba(59,130,246,.12), rgba(6,182,212,.05)) !important;
+  color: var(--text) !important;
+  border-bottom-color: var(--border) !important;
+}
+[data-theme="dark"] .table{
+  color: var(--text) !important;
+}
+
+[data-theme="dark"] .table thead th{
+  color: #000 !important;
+  border-color: var(--border) !important;
+}
+[data-theme="dark"] .table tbody td{
+  color: #000 !important;
+  border-color: rgba(255,255,255,.06) !important;
+}
+
+/* Filter controls (Bootstrap form-select/form-control) */
+[data-theme="dark"] .form-select,
+[data-theme="dark"] .form-control{
+  background-color: rgba(255,255,255,.06) !important;
+  color: var(--text) !important;
+  border-color: var(--border) !important;
+}
+[data-theme="dark"] .form-select:focus,
+[data-theme="dark"] .form-control:focus{
+  border-color: rgba(59,130,246,.45) !important;
+  box-shadow: 0 0 0 .25rem rgba(59,130,246,.18) !important;
+}
+
+[data-theme="dark"] .form-select option{
+  background: #0b1220;
+  color: var(--text);
+}
+
+/* Category/Industry badges */
+[data-theme="dark"] .badge-cat{
+  background: rgba(59,130,246,.20) !important; 
+  color:#000 !important;
+  -webkit-text-fill-color:#000 !important;
+  border-color: rgba(147,197,253,.35) !important;
+  color: rgba(229,231,235,.98) !important;
+}
+
+/* Stage badges: guarantee text contrast */
+[data-theme="dark"] .stage-badge{
+  color:#000 !important;
+  -webkit-text-fill-color:#000 !important;
+  font-weight:800;
+  border-color: rgba(255,255,255,.16) !important;
+}
+
+
+.sidebar-footer
+.theme-toggle{
+  width:40px;height:40px;border-radius:12px;
+  border:1px solid var(--border);
+  background:transparent;color:var(--text);
+}
+
+.version-tag{font-size:12px;color:var(--muted);}
+
+/* Main layout */
+.main-wrapper{margin-left:260px;}
+.topbar{
+  position:sticky;top:0;
+  background:linear-gradient(to right, rgba(255,255,255,.04), rgba(255,255,255,.00));
+  backdrop-filter:saturate(180%) blur(10px);
+  border-bottom:1px solid var(--border);
+  padding:12px 18px;
+  display:flex;align-items:center;justify-content:space-between;gap:10px;
+}
+
+.page-content{padding:12px 18px 18px;}
+.page-title{font-weight:700;}
+
+/* Layout density helpers */
+.row{--bs-gutter-x: 12px; --bs-gutter-y: 12px;}
+
+/* Reduce uneven vertical gaps between chart rows on executive dashboard */
+.page-content > .row{margin-bottom: 8px;}
+.page-content > .row:last-child{margin-bottom: 0;}
+
+/* Chart density: reduce extra vertical space */
+.chart-card{min-height: 260px;}
+.chart-card .chart-body{padding: 12px 14px;}
+
+/* Reduce padding impact for chart-only rows */
+.chart-body > canvas{width:100% !important;}
+
+
+/* Cards */
+
+.kpi-card{
+  border:1px solid var(--border);
+  border-radius:var(--radius-lg);
+  padding:14px;
+  background:linear-gradient(180deg, var(--card-2), var(--card));
+  display:flex;
+  align-items:center;
+  gap:12px;
+  box-shadow:var(--shadow-2);
+  position:relative;
+  overflow:hidden;
+  backdrop-filter: blur(10px);
+  transition: transform .18s ease, box-shadow .18s ease, border-color .18s ease;
+  min-height:86px;
+}
+
+.kpi-card::before{
+  content:"";
+  position:absolute;
+  inset:-40px;
+  background: radial-gradient(circle at 20% 20%, rgba(6,182,212,.28), transparent 45%),
+              radial-gradient(circle at 80% 0%, rgba(59,130,246,.22), transparent 40%);
+  opacity:.55;
+  pointer-events:none;
+}
+
+.kpi-card > *{position:relative;}
+
+.kpi-card:hover{
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-1);
+  border-color: rgba(59,130,246,.30);
+}
+
+.kpi-icon i{font-size:20px;}
+.kpi-icon{
+  width:40px;
+  height:40px;
+  border-radius:14px;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  background: rgba(59,130,246,.10);
+  border:1px solid rgba(59,130,246,.20);
+  box-shadow: 0 10px 26px rgba(59,130,246,.10);
+}
+.kpi-body{display:flex;flex-direction:column;gap:4px;}
+.kpi-value{font-size:22px;font-weight:800;line-height:1.1;}
+.kpi-label{font-size:12px;color:var(--muted);}
+
+/* Trend micro-badges */
+.trend-badge{
+  display:inline-flex;
+  align-items:center;
+  gap:6px;
+  margin-top:2px;
+  padding:3px 9px;
+  border-radius:999px;
+  font-size:12px;
+  border:1px solid var(--border);
+  background: rgba(255,255,255,.04);
+}
+.trend-up{color: var(--success); border-color: rgba(34,197,94,.35); background: rgba(34,197,94,.10);}
+.trend-down{color: var(--error); border-color: rgba(239,68,68,.35); background: rgba(239,68,68,.10);}
+
+
+.chart-card,.data-card{
+  border:1px solid var(--border);
+  border-radius:var(--radius-lg);
+  background:linear-gradient(180deg, var(--card-2), var(--card));
+  overflow:hidden;
+  box-shadow: var(--shadow-2);
+}
+
+.chart-header,.data-card-header{
+  padding:12px 14px;
+  border-bottom:1px solid var(--border);
+  color:var(--text);
+  font-weight:650;
+  font-size:13px;
+  background: linear-gradient(to right, rgba(59,130,246,.08), rgba(6,182,212,.02));
+}
+
+.chart-body{padding:14px;}
+
+/* Equalized chart area */
+.chart-canvas-wrap{
+  position:relative;
+  height: 260px;
+}
+
+.chart-body canvas{display:block;}
+
+/* Loading skeleton */
+.skeleton{
+  border-radius:14px;
+  background: linear-gradient(90deg, rgba(255,255,255,.04), rgba(255,255,255,.10), rgba(255,255,255,.04));
+  background-size: 200% 100%;
+  animation: shimmer 1.2s ease-in-out infinite;
+}
+
+@keyframes shimmer{
+  0%{background-position: 200% 0;}
+  100%{background-position: -200% 0;}
+}
+
+.chart-fade-in{
+  animation: chartFadeIn .35s ease both;
+}
+
+@keyframes chartFadeIn{
+  from{opacity:0; transform: translateY(6px);} 
+  to{opacity:1; transform: translateY(0);} 
+}
+
+
+.data-card{padding:0;}
+
+.table-pagination{padding:10px 14px;display:flex;justify-content:flex-end;}
+
+.badge-cat{background:rgba(59,130,246,.15);color:var(--text);border:1px solid rgba(59,130,246,.25);padding:4px 8px;border-radius:999px;font-size:12px;display:inline-block;}
+
+.stage-badge{font-size:12px;padding:4px 8px;border-radius:999px;border:1px solid var(--border); font-weight:600;}
+.stage-lead{background:rgba(59,130,246,.14); color: rgba(147,197,253,.95);} 
+.stage-contacted{background:rgba(6,182,212,.14); color: #000 !important; -webkit-text-fill-color:#000 !important;}
+.stage-qualified{background:rgba(16,185,129,.14); color: rgba(110,231,183,.95);} 
+.stage-interested{background:rgba(245,158,11,.14); color: rgba(253,230,138,.95);} 
+.stage-loi-received{background:rgba(239,68,68,.14); color: rgba(252,165,165,.95);} 
+
+/* Missing buyer stages (keep visible in dark mode) */
+.stage-sample-requested{background:rgba(139,92,246,.14); color: rgba(216,180,254,.98);} 
+.stage-discussion-stage{background:rgba(20,184,166,.14); color: rgba(167,243,208,.98);} 
+
+
+
+
+
+/* KPI color variants */
+.kpi-blue{background:rgba(59,130,246,.10);} 
+.kpi-green{background:rgba(16,185,129,.10);} 
+.kpi-orange{background:rgba(245,158,11,.10);} 
+.kpi-purple{background:rgba(139,92,246,.10);} 
+.kpi-teal{background:rgba(20,184,166,.10);} 
+.kpi-red{background:rgba(239,68,68,.10);} 
+.kpi-indigo{background:rgba(99,102,241,.10);} 
+.kpi-pink{background:rgba(236,72,153,.10);} 
+
+/* Responsive */
+@media (max-width: 992px){
+  .sidebar{width:220px;}
+  .main-wrapper{margin-left:220px;}
+}
+@media (max-width: 768px){
+  .sidebar{transform:translateX(-100%);}
+  .sidebar.open{transform:translateX(0);}
+  .main-wrapper{margin-left:0;}
+}
+
+/* Sidebar toggle states (desktop + mobile) */
+/* Mobile: sidebar hidden by default, shown by .open */
+@media (max-width: 768px){
+  .sidebar{transform:translateX(-100%); transition: transform .2s ease;}
+  .sidebar.open{transform:translateX(0);}
+}
+
+/* Desktop: sidebar shown by default, hidden by .closed */
+@media (min-width: 769px){
+  .sidebar{transform:none; transition: transform .2s ease;}
+  .sidebar.closed{transform:translateX(-100%);} 
+  .sidebar.open{transform:none;}
+}
+
+/* Ensure layout shift when sidebar is hidden on desktop */
+@media (min-width: 769px){
+  .main-wrapper{margin-left:260px; transition: margin-left .2s ease;}
+  /* When sidebar is closed, allow full-width content (main-wrapper is NOT a sibling of nav.sidebar) */
+  nav#sidebar.sidebar.closed ~ .main-wrapper,
+  nav#sidebar.sidebar.closed ~ .main-wrapper{
+    margin-left:0;
+  }
+  /* Fallback: when the sidebar is closed, remove left margin globally */
+  .sidebar.closed ~ .main-wrapper{ margin-left:0; }
+}
+
+
+@media (max-width: 768px){
+  .main-wrapper{margin-left:0; transition: margin-left .2s ease;}
+}
+
+
+
+
