@@ -1,12 +1,34 @@
 """
 JOL Energy BI Dashboard - Flask Application
 """
-from flask import Flask, render_template, jsonify, request, send_file
+from flask import Flask, render_template, jsonify, request, send_file, session, redirect, url_for, abort
 from database import get_db, init_db, CITIES, SUPPLIER_CATEGORIES, BUYER_PRODUCTS, BUYER_INDUSTRIES
 import io, csv, json
 from datetime import datetime
 
 app = Flask(__name__)
+
+# Session-based authentication
+app.config.update({
+    "SECRET_KEY": "dev-secret-change-me",
+    "SESSION_COOKIE_HTTPONLY": True,
+    "SESSION_COOKIE_SAMESITE": "Lax",
+})
+
+
+def _current_user():
+    return session.get("user")
+
+
+def login_required(fn):
+    def wrapper(*args, **kwargs):
+        if not _current_user():
+            next_url = request.path
+            return redirect(url_for("login", next=next_url))
+        return fn(*args, **kwargs)
+    wrapper.__name__ = fn.__name__
+    return wrapper
+
 
 
 def auto_init_db():
@@ -26,33 +48,264 @@ auto_init_db()
 # ─────────────────────────────────────────────────────────────────────────────
 
 
+@app.route("/login")
+def login():
+    return render_template("login.html")
+
+
+@app.route("/auth/login", methods=["POST"])
+def auth_login():
+    db = get_db()
+    c = db.cursor()
+    email = (request.form.get("email") or "").strip().lower()
+    password = request.form.get("password") or ""
+
+    # Demo credentials expect admin@jolenergy.com
+    username = email.split("@")[0] if email.endswith("@jolenergy.com") else email
+
+    row = c.execute("SELECT id, username, password, role FROM users WHERE username=?", (username,)).fetchone()
+    db.close()
+
+    if not row or row["password"] != password:
+        return render_template("login.html", error="Invalid email or password."), 401
+
+    session["user"] = {
+        "id": row["id"],
+        "username": row["username"],
+        "role": row["role"],
+        "login_at": datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
+    }
+
+    next_url = request.args.get("next")
+    if not next_url:
+        next_url = "/"
+
+    return redirect(next_url)
+
+
+@app.route("/logout")
+def logout():
+    session.pop("user", None)
+    return redirect(url_for("login"))
+
+
 @app.route("/")
+@login_required
 def dashboard():
     return render_template("index.html")
 
+
 @app.route("/suppliers")
+@login_required
 def suppliers_page():
     return render_template("suppliers.html")
 
+
 @app.route("/buyers")
+@login_required
 def buyers_page():
     return render_template("buyers.html")
 
+
 @app.route("/collection")
+@login_required
 def collection_page():
     return render_template("collection.html")
 
+
 @app.route("/market")
+@login_required
 def market_page():
     return render_template("market.html")
 
+
 @app.route("/analytics")
+@login_required
 def analytics_page():
     return render_template("analytics.html")
 
+
 @app.route("/reports")
+@login_required
 def reports_page():
     return render_template("reports.html")
+
+
+
+# ─────────────────────────────────────────────────────────────────────────────
+# API – ENTERPRISE NOTIFICATIONS & ACTIVITY
+# ─────────────────────────────────────────────────────────────────────────────
+
+
+@app.route("/api/notifications")
+@login_required
+def api_notifications():
+    db = get_db()
+    c = db.cursor()
+
+    # Time windows based on existing created_at/loi_date strings.
+    # SQLite can compare timestamps lexicographically when formatted consistently (seed uses %Y-%m-%d %H:%M:%S).
+    now = datetime.now()
+    week_ago = (now.replace(hour=0, minute=0, second=0, microsecond=0) - __import__('datetime').timedelta(days=7)).strftime("%Y-%m-%d %H:%M:%S")
+    month_ago = (now.replace(day=1, hour=0, minute=0, second=0, microsecond=0) - __import__('datetime').timedelta(days=1)).strftime("%Y-%m-%d %H:%M:%S")
+
+    # Suppliers added this week
+    new_suppliers_week = c.execute(
+        "SELECT COUNT(*) FROM suppliers WHERE created_at >= ?",
+        (week_ago,)
+    ).fetchone()[0]
+
+    # Buyers onboarded (this month)
+    buyers_this_month = c.execute(
+        "SELECT COUNT(*) FROM buyers WHERE created_at >= ?",
+        (month_ago,)
+    ).fetchone()[0]
+
+    # LOIs received this month
+    lois_this_month = c.execute(
+        "SELECT COUNT(*) FROM lois WHERE loi_date >= ?",
+        (month_ago,)
+    ).fetchone()[0]
+
+    # Collection volume increase % (latest month vs previous month)
+    latest_month = c.execute("SELECT month FROM collection_monthly ORDER BY month DESC LIMIT 1").fetchone()
+    prev_month = c.execute(
+        "SELECT month FROM (SELECT DISTINCT month FROM collection_monthly ORDER BY month DESC LIMIT 2) ORDER BY month LIMIT 1"
+    ).fetchone()
+
+    latest_vol = 0
+    prev_vol = 0
+    if latest_month:
+        latest_vol = c.execute(
+            "SELECT SUM(volume_kg) FROM collection_monthly WHERE month=?",
+            (latest_month[0],)
+        ).fetchone()[0] or 0
+    if prev_month:
+        prev_vol = c.execute(
+            "SELECT SUM(volume_kg) FROM collection_monthly WHERE month=?",
+            (prev_month[0],)
+        ).fetchone()[0] or 0
+
+    collection_increase_pct = round(((latest_vol - prev_vol) / prev_vol * 100) if prev_vol else 0, 1)
+
+    # Market price movement alerts (max absolute change across materials for latest month)
+    latest_m = c.execute("SELECT MAX(month) FROM market_prices").fetchone()[0]
+    prev_m = c.execute(
+        "SELECT month FROM (SELECT DISTINCT month FROM market_prices ORDER BY month DESC LIMIT 2) ORDER BY month LIMIT 1"
+    ).fetchone()[0]
+
+    changes = c.execute(
+        """
+        SELECT cur.material,
+               cur.price_per_kg AS cur_price,
+               prev.price_per_kg AS prev_price
+        FROM market_prices cur
+        JOIN market_prices prev
+          ON prev.material = cur.material AND prev.month=?
+        WHERE cur.month=?
+        """,
+        (prev_m, latest_m)
+    ).fetchall()
+
+    alerts = []
+    for r in changes:
+        prev_p = r["prev_price"] or r["cur_price"]
+        cur_p = r["cur_price"]
+        pct = round(((cur_p - prev_p) / prev_p * 100) if prev_p else 0, 2)
+        alerts.append((pct, r["material"]))
+
+    # pick top 2 alerts by absolute move
+    alerts.sort(key=lambda x: abs(x[0]), reverse=True)
+    top_alerts = alerts[:2]
+
+    items = [
+        {"icon": "🏷️", "title": "New suppliers added this week", "detail": f"{new_suppliers_week} new supplier registrations"},
+        {"icon": "🧾", "title": "New buyers onboarded", "detail": f"{buyers_this_month} buyers added this month"},
+        {"icon": "📄", "title": "LOIs received this month", "detail": f"{lois_this_month} LOIs recorded"},
+        {"icon": "📦", "title": "Collection volume increase %", "detail": f"{collection_increase_pct}% vs previous month"},
+    ]
+
+    if top_alerts:
+        a0 = top_alerts[0]
+        direction0 = "up" if a0[0] >= 0 else "down"
+        detail0 = f"{a0[1]}: {a0[0]}% ({direction0})"
+        if len(top_alerts) > 1:
+            a1 = top_alerts[1]
+            direction1 = "up" if a1[0] >= 0 else "down"
+            detail1 = f"{a1[1]}: {a1[0]}% ({direction1})"
+            detail = f"{detail0} | {detail1}"
+        else:
+            detail = detail0
+
+        items.append({
+            "icon": "📈",
+            "title": "Market price movement alerts",
+            "detail": detail,
+        })
+    else:
+        items.append({"icon": "📈", "title": "Market price movement alerts", "detail": "No market movement data available."})
+
+
+    db.close()
+    return jsonify({"items": items})
+
+
+@app.route("/api/activity")
+@login_required
+def api_activity():
+    db = get_db()
+    c = db.cursor()
+
+    # Build a synthetic activity feed from latest record dates.
+    # Supplier registered
+    supplier_rows = c.execute(
+        "SELECT company_name, created_at FROM suppliers ORDER BY created_at DESC LIMIT 4"
+    ).fetchall()
+
+    buyer_rows = c.execute(
+        "SELECT company_name, created_at FROM buyers ORDER BY created_at DESC LIMIT 3"
+    ).fetchall()
+
+    loi_rows = c.execute(
+        "SELECT company_name, loi_date FROM lois ORDER BY loi_date DESC LIMIT 3"
+    ).fetchall()
+
+    coll_rows = c.execute(
+        "SELECT partner_name, created_at FROM collection_points WHERE is_active=1 ORDER BY created_at DESC LIMIT 3"
+    ).fetchall()
+
+    activities = []
+    for r in supplier_rows:
+        activities.append({
+            "title": "Supplier registered",
+            "detail": r["company_name"],
+            "timestamp": r["created_at"].replace('T',' ')
+        })
+    for r in buyer_rows:
+        activities.append({
+            "title": "Buyer added",
+            "detail": r["company_name"],
+            "timestamp": r["created_at"].replace('T',' ')
+        })
+    for r in loi_rows:
+        activities.append({
+            "title": "LOI received",
+            "detail": r["company_name"],
+            "timestamp": str(r["loi_date"]).replace('T',' ')
+        })
+    for r in coll_rows:
+        activities.append({
+            "title": "Collection point activated",
+            "detail": r["partner_name"],
+            "timestamp": r["created_at"].replace('T',' ')
+        })
+
+    # Sort by timestamp desc (string format is consistent)
+    activities.sort(key=lambda x: x["timestamp"], reverse=True)
+    activities = activities[:10]
+
+    db.close()
+    return jsonify({"activities": activities})
 
 
 # ─────────────────────────────────────────────────────────────────────────────
@@ -61,7 +314,9 @@ def reports_page():
 
 
 @app.route("/api/kpis")
+@login_required
 def api_kpis():
+
     db = get_db()
     c = db.cursor()
 
@@ -128,7 +383,9 @@ def api_kpis():
 # ─────────────────────────────────────────────────────────────────────────────
 
 @app.route("/api/suppliers")
+@login_required
 def api_suppliers():
+
     db = get_db()
     c = db.cursor()
     city = request.args.get("city", "")
@@ -156,7 +413,9 @@ def api_suppliers():
 
 
 @app.route("/api/suppliers/funnel")
+@login_required
 def api_supplier_funnel():
+
     db = get_db()
     c = db.cursor()
     stages = ["Lead", "Contacted", "Qualified", "Interested", "LOI Received"]
@@ -168,7 +427,9 @@ def api_supplier_funnel():
 
 
 @app.route("/api/suppliers/by-city")
+@login_required
 def api_suppliers_by_city():
+
     db = get_db()
     rows = db.execute("SELECT city, COUNT(*) as count FROM suppliers GROUP BY city ORDER BY count DESC").fetchall()
     db.close()
@@ -176,7 +437,9 @@ def api_suppliers_by_city():
 
 
 @app.route("/api/suppliers/by-category")
+@login_required
 def api_suppliers_by_category():
+
     db = get_db()
     rows = db.execute("SELECT category, COUNT(*) as count FROM suppliers GROUP BY category ORDER BY count DESC").fetchall()
     db.close()
@@ -184,7 +447,9 @@ def api_suppliers_by_category():
 
 
 @app.route("/api/suppliers/monthly-growth")
+@login_required
 def api_supplier_monthly_growth():
+
     db = get_db()
     rows = db.execute(
         "SELECT strftime('%Y-%m', created_at) as month, COUNT(*) as count FROM suppliers GROUP BY month ORDER BY month"
@@ -198,7 +463,9 @@ def api_supplier_monthly_growth():
 # ─────────────────────────────────────────────────────────────────────────────
 
 @app.route("/api/buyers")
+@login_required
 def api_buyers():
+
     db = get_db()
     c = db.cursor()
     city = request.args.get("city", "")
@@ -226,7 +493,9 @@ def api_buyers():
 
 
 @app.route("/api/buyers/funnel")
+@login_required
 def api_buyer_funnel():
+
     db = get_db()
     c = db.cursor()
     stages = ["Lead", "Contacted", "Sample Requested", "Discussion Stage", "LOI Received"]
@@ -236,7 +505,9 @@ def api_buyer_funnel():
 
 
 @app.route("/api/buyers/by-industry")
+@login_required
 def api_buyers_by_industry():
+
     db = get_db()
     rows = db.execute("SELECT industry, COUNT(*) as count FROM buyers GROUP BY industry ORDER BY count DESC").fetchall()
     db.close()
@@ -244,7 +515,9 @@ def api_buyers_by_industry():
 
 
 @app.route("/api/buyers/by-product")
+@login_required
 def api_buyers_by_product():
+
     db = get_db()
     rows = db.execute("SELECT product_interest, COUNT(*) as count FROM buyers GROUP BY product_interest ORDER BY count DESC").fetchall()
     db.close()
@@ -252,7 +525,9 @@ def api_buyers_by_product():
 
 
 @app.route("/api/buyers/monthly-trend")
+@login_required
 def api_buyer_monthly_trend():
+
     db = get_db()
     rows = db.execute(
         "SELECT strftime('%Y-%m', created_at) as month, COUNT(*) as count FROM buyers GROUP BY month ORDER BY month"
@@ -266,7 +541,9 @@ def api_buyer_monthly_trend():
 # ─────────────────────────────────────────────────────────────────────────────
 
 @app.route("/api/collection/points")
+@login_required
 def api_collection_points():
+
     db = get_db()
     rows = db.execute("SELECT * FROM collection_points ORDER BY monthly_volume_kg DESC").fetchall()
     db.close()
@@ -274,7 +551,10 @@ def api_collection_points():
 
 
 @app.route("/api/collection/by-city")
+@login_required
 def api_collection_by_city():
+
+
     db = get_db()
     rows = db.execute(
         "SELECT city, SUM(monthly_volume_kg) as total_volume, COUNT(*) as points FROM collection_points GROUP BY city ORDER BY total_volume DESC"
@@ -284,7 +564,9 @@ def api_collection_by_city():
 
 
 @app.route("/api/collection/monthly-trend")
+@login_required
 def api_collection_monthly_trend():
+
     db = get_db()
     city = request.args.get("city", "")
     if city:
@@ -301,6 +583,7 @@ def api_collection_monthly_trend():
 
 
 @app.route("/api/collection/partner-ranking")
+@login_required
 def api_partner_ranking():
     db = get_db()
     rows = db.execute(
@@ -311,6 +594,7 @@ def api_partner_ranking():
 
 
 @app.route("/api/collection/map-data")
+@login_required
 def api_collection_map():
     city_coords = {
         "Chennai": [13.0827, 80.2707], "Coimbatore": [11.0168, 76.9558],
@@ -338,6 +622,7 @@ def api_collection_map():
 # ─────────────────────────────────────────────────────────────────────────────
 
 @app.route("/api/market/prices")
+@login_required
 def api_market_prices():
     db = get_db()
     rows = db.execute("SELECT * FROM market_prices ORDER BY month").fetchall()
@@ -346,6 +631,7 @@ def api_market_prices():
 
 
 @app.route("/api/market/latest")
+@login_required
 def api_market_latest():
     db = get_db()
     rows = db.execute(
@@ -368,6 +654,7 @@ def api_market_latest():
 
 
 @app.route("/api/market/trend")
+@login_required
 def api_market_trend():
     db = get_db()
     material = request.args.get("material", "Lithium Carbonate")
@@ -384,6 +671,7 @@ def api_market_trend():
 # ─────────────────────────────────────────────────────────────────────────────
 
 @app.route("/api/analytics/insights")
+@login_required
 def api_insights():
     db = get_db()
     c = db.cursor()
@@ -469,6 +757,7 @@ def api_insights():
 
 
 @app.route("/api/analytics/conversion-funnel")
+@login_required
 def api_conversion_funnel():
     db = get_db()
     c = db.cursor()
@@ -486,6 +775,7 @@ def api_conversion_funnel():
 # ─────────────────────────────────────────────────────────────────────────────
 
 @app.route("/api/export/suppliers")
+@login_required
 def export_suppliers():
     db = get_db()
     rows = db.execute("SELECT company_name,category,city,stage,monthly_volume_kg,created_at FROM suppliers").fetchall()
@@ -500,6 +790,7 @@ def export_suppliers():
 
 
 @app.route("/api/export/buyers")
+@login_required
 def export_buyers():
     db = get_db()
     rows = db.execute("SELECT company_name,industry,city,stage,product_interest,monthly_demand_kg,created_at FROM buyers").fetchall()
@@ -514,6 +805,7 @@ def export_buyers():
 
 
 @app.route("/api/export/collection")
+@login_required
 def export_collection():
     db = get_db()
     rows = db.execute("SELECT partner_name,city,monthly_volume_kg,is_active FROM collection_points").fetchall()
@@ -528,6 +820,7 @@ def export_collection():
 
 
 @app.route("/api/report-summary")
+@login_required
 def api_report_summary():
     db = get_db()
     c = db.cursor()

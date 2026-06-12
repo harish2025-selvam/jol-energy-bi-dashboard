@@ -3,6 +3,7 @@
 {% block page_title %}Executive Dashboard{% endblock %}
 
 {% block content %}
+
 <!-- KPI Cards -->
 <div class="row g-3 mb-4" id="kpiCards">
   <div class="col-6 col-md-3">
@@ -83,9 +84,7 @@
 <div class="row g-3 mb-3">
   <div class="col-md-4">
     <div class="chart-card">
-      <div class="chart-header">
-        <span>Supplier Pipeline Funnel</span>
-      </div>
+      <div class="chart-header"><span>Supplier Pipeline Funnel</span></div>
       <div class="chart-body">
         <canvas id="supplierFunnelChart" style="height:380px"></canvas>
       </div>
@@ -93,9 +92,7 @@
   </div>
   <div class="col-md-4">
     <div class="chart-card">
-      <div class="chart-header">
-        <span>Buyer Pipeline Funnel</span>
-      </div>
+      <div class="chart-header"><span>Buyer Pipeline Funnel</span></div>
       <div class="chart-body">
         <canvas id="buyerFunnelChart" style="height:380px"></canvas>
       </div>
@@ -103,9 +100,7 @@
   </div>
   <div class="col-md-4">
     <div class="chart-card">
-      <div class="chart-header">
-        <span>Supplier Categories</span>
-      </div>
+      <div class="chart-header"><span>Supplier Categories</span></div>
       <div class="chart-body">
         <canvas id="supplierCategoryChart" style="height:380px"></canvas>
       </div>
@@ -117,9 +112,7 @@
 <div class="row g-3 mb-3">
   <div class="col-md-8">
     <div class="chart-card">
-      <div class="chart-header">
-        <span>Monthly Collection Volume (kg)</span>
-      </div>
+      <div class="chart-header"><span>Monthly Collection Volume (kg)</span></div>
       <div class="chart-body">
         <canvas id="collectionTrendChart" style="height:380px"></canvas>
       </div>
@@ -127,9 +120,7 @@
   </div>
   <div class="col-md-4">
     <div class="chart-card">
-      <div class="chart-header">
-        <span>Product Demand Distribution</span>
-      </div>
+      <div class="chart-header"><span>Product Demand Distribution</span></div>
       <div class="chart-body">
         <canvas id="productDemandChart" style="height:380px"></canvas>
       </div>
@@ -141,20 +132,69 @@
 <div class="row g-3">
   <div class="col-12">
     <div class="chart-card">
-      <div class="chart-header">
-        <span>Commodity Price Trends (USD/kg)</span>
-      </div>
+      <div class="chart-header"><span>Commodity Price Trends (USD/kg)</span></div>
       <div class="chart-body" style="height:260px">
         <canvas id="marketTrendChart"></canvas>
       </div>
     </div>
   </div>
 </div>
+
+<!-- Executive Notifications + Recent Activity (Latest 10) -->
+<div class="row g-3 mb-3">
+  <div class="col-lg-4">
+    <div class="data-card">
+      <div class="data-card-header">🔔 Executive Notifications</div>
+      <div class="chart-body">
+        <div id="notificationsSkeleton" class="d-none">
+          <div class="skeleton" style="height:48px;margin-bottom:10px;"></div>
+          <div class="skeleton" style="height:48px;margin-bottom:10px;"></div>
+          <div class="skeleton" style="height:48px;"></div>
+        </div>
+        <div class="d-flex flex-column gap-2" id="notificationsList">
+          <div class="text-muted">Loading notifications...</div>
+        </div>
+        <div class="mt-2 text-muted small" id="notificationsEmpty" style="display:none;">No notifications available.</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-8">
+    <div class="data-card">
+      <div class="data-card-header">⏱ Recent Activity (Latest 10)</div>
+      <div class="chart-body">
+        <div id="activitySkeleton" class="d-none">
+          <div class="skeleton" style="height:54px;margin-bottom:10px;"></div>
+          <div class="skeleton" style="height:54px;margin-bottom:10px;"></div>
+          <div class="skeleton" style="height:54px;"></div>
+        </div>
+        <div id="activityEmpty" class="text-muted" style="display:none;">No recent activity found.</div>
+        <div class="d-flex flex-column gap-2" id="activityList"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
 {% endblock %}
+
 
 {% block scripts %}
 <script>
 document.addEventListener("DOMContentLoaded", () => {
+  const lastUpdatedText = document.getElementById('lastUpdatedText');
+  const setLastUpdated = () => {
+    if(lastUpdatedText){
+      lastUpdatedText.textContent = new Date().toLocaleString();
+    }
+  };
+  setLastUpdated();
+  setInterval(setLastUpdated, 10000);
+
+  const refreshBtn = document.getElementById('dashboardRefreshBtn');
+  if(refreshBtn){
+    refreshBtn.addEventListener('click', ()=> location.reload());
+  }
+
   // KPIs
   fetch("/api/kpis").then(r => r.json()).then(d => {
     document.getElementById("kpi-total-suppliers").textContent = d.total_suppliers;
@@ -166,6 +206,55 @@ document.addEventListener("DOMContentLoaded", () => {
     document.getElementById("kpi-revenue").textContent = "₹" + (d.revenue_potential_inr / 1e7).toFixed(2) + " Cr";
     const conv = Number(d.supplier_conversion_rate);
     document.getElementById("kpi-conversion").textContent = (Number.isFinite(conv) ? conv : 0) + "%";
+  });
+
+  // Notifications
+  fetch('/api/notifications').then(r=>r.json()).then(d=>{
+    const list = document.getElementById('notificationsList');
+    const empty = document.getElementById('notificationsEmpty');
+    if(!d.items || !d.items.length){
+      if(list){ list.innerHTML = ''; }
+      if(empty){ empty.style.display = 'block'; }
+      return;
+    }
+    list.innerHTML = d.items.map(it=>`
+      <div class="p-3 border rounded-3" style="background:rgba(255,255,255,.04); border-color: var(--border);">
+        <div class="d-flex align-items-start gap-2">
+          <div class="mt-1" style="font-size:18px">${it.icon || '🔔'}</div>
+          <div>
+            <div class="fw-semibold" style="font-size:13px">${it.title}</div>
+            <div class="text-muted" style="font-size:13px; margin-top:2px">${it.detail}</div>
+          </div>
+        </div>
+      </div>
+    `).join('');
+  }).catch(()=>{
+    const list = document.getElementById('notificationsList');
+    if(list){ list.innerHTML = '<div class="text-muted">Unable to load notifications.</div>'; }
+  });
+
+  // Activity timeline
+  fetch('/api/activity').then(r=>r.json()).then(d=>{
+    const list = document.getElementById('activityList');
+    const empty = document.getElementById('activityEmpty');
+    if(!d.activities || !d.activities.length){
+      if(empty){ empty.style.display = 'block'; }
+      return;
+    }
+    list.innerHTML = d.activities.map(a=>`
+      <div class="p-3 border rounded-3" style="background:rgba(255,255,255,.04); border-color: var(--border);">
+        <div class="d-flex justify-content-between align-items-start gap-2">
+          <div>
+            <div class="fw-semibold" style="font-size:13px">${a.title}</div>
+            <div class="text-muted" style="font-size:13px; margin-top:2px">${a.detail || ''}</div>
+          </div>
+          <div class="text-muted small text-nowrap">${a.timestamp}</div>
+        </div>
+      </div>
+    `).join('');
+  }).catch(()=>{
+    const list = document.getElementById('activityList');
+    if(list){ list.innerHTML = '<div class="text-muted">Unable to load activity.</div>'; }
   });
 
   // Supplier Funnel
@@ -183,7 +272,7 @@ document.addEventListener("DOMContentLoaded", () => {
   // Supplier Categories
   fetch("/api/suppliers/by-category").then(r => r.json()).then(d => {
     makeDoughnutChart("supplierCategoryChart",
-      d.map(x => x.category.replace(" Company","").replace(" Center","")),
+      d.map(x => x.category.replace(" Company"," ").replace(" Center"," ").trim()),
       d.map(x => x.count));
   });
 
@@ -218,3 +307,4 @@ document.addEventListener("DOMContentLoaded", () => {
 });
 </script>
 {% endblock %}
+

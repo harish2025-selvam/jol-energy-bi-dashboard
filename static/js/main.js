@@ -155,6 +155,36 @@
 
   // Sidebar toggle + theme toggle
   document.addEventListener('DOMContentLoaded', () => {
+    // Generic toast helper
+    window.toast = function(message, type){
+      type = type || 'info';
+      const color = type==='success'?'#22c55e': type==='error'?'#ef4444': type==='warning'?'#f59e0b':'#3b82f6';
+      const toast = document.createElement('div');
+      toast.className = 'bb-toast';
+      toast.style.position = 'fixed';
+      toast.style.right = '16px';
+      toast.style.bottom = '16px';
+      toast.style.zIndex = '2000';
+      toast.style.padding = '12px 14px';
+      toast.style.borderRadius = '14px';
+      toast.style.border = '1px solid var(--border)';
+      toast.style.background = 'rgba(255,255,255,.08)';
+      toast.style.backdropFilter = 'blur(10px)';
+      toast.style.color = 'var(--text)';
+      toast.style.boxShadow = 'var(--shadow-2)';
+      toast.style.maxWidth = '420px';
+      toast.innerHTML = `<div style="display:flex;gap:10px;align-items:flex-start">
+          <div style="margin-top:2px;color:${color}">●</div>
+          <div style="font-size:13px;line-height:1.3">${message}</div>
+        </div>`;
+      document.body.appendChild(toast);
+      setTimeout(()=>{
+        toast.style.transition = 'opacity .25s ease';
+        toast.style.opacity = '0';
+        setTimeout(()=>toast.remove(), 260);
+      }, 3200);
+    };
+
     const sidebar = document.getElementById('sidebar');
     const sidebarToggle = document.getElementById('sidebarToggle');
     if(sidebarToggle && sidebar){
@@ -174,6 +204,9 @@
     const themeToggle = document.getElementById('themeToggle');
     const themeIcon = document.getElementById('themeIcon');
 
+    const themeToggleTop = document.getElementById('themeToggleTop');
+    const themeIconTop = document.getElementById('themeIconTop');
+
     // Theme persistence
     const root = document.documentElement;
     const storedTheme = localStorage.getItem('jol_theme');
@@ -182,19 +215,26 @@
       if(themeIcon){
         themeIcon.className = storedTheme === 'light' ? 'bi bi-moon-stars-fill' : 'bi bi-sun-fill';
       }
+      if(themeIconTop){
+        themeIconTop.className = storedTheme === 'light' ? 'bi bi-moon-stars-fill' : 'bi bi-sun-fill';
+      }
     }
 
-    if(themeToggle){
-      themeToggle.addEventListener('click', () => {
+    function bindThemeToggle(toggleEl, iconEl){
+      if(!toggleEl) return;
+      toggleEl.addEventListener('click', () => {
         const current = root.getAttribute('data-theme') || 'light';
         const next = current === 'light' ? 'dark' : 'light';
         root.setAttribute('data-theme', next);
         localStorage.setItem('jol_theme', next);
-        if(themeIcon){
-          themeIcon.className = next === 'light' ? 'bi bi-moon-stars-fill' : 'bi bi-sun-fill';
+        if(iconEl){
+          iconEl.className = next === 'light' ? 'bi bi-moon-stars-fill' : 'bi bi-sun-fill';
         }
       });
     }
+
+    bindThemeToggle(themeToggle, themeIcon);
+    bindThemeToggle(themeToggleTop, themeIconTop);
 
 
     // Basic refresh time display

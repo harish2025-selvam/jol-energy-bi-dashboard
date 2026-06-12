@@ -339,8 +339,21 @@ body{
   to{opacity:1; transform: translateY(0);} 
 }
 
+/* Topbar user menu */
+.user-menu .avatar-circle{
+  width:36px;
+  height:36px;
+  border-radius:14px;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  border:1px solid var(--border);
+  background: rgba(59,130,246,.10);
+}
+.user-role-badge{border-radius:999px; font-size:12px;}
 
 .data-card{padding:0;}
+
 
 .table-pagination{padding:10px 14px;display:flex;justify-content:flex-end;}
 

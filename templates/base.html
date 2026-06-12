@@ -14,6 +14,7 @@
 <!-- Sidebar -->
 <nav class="sidebar" id="sidebar">
   <div class="sidebar-brand">
+
     <div class="brand-logo">
       <i class="bi bi-battery-charging"></i>
     </div>
@@ -66,15 +67,13 @@
   </ul>
 
   <div class="sidebar-footer">
-    <button class="theme-toggle" id="themeToggle" title="Toggle Dark Mode">
-      <i class="bi bi-moon-stars-fill" id="themeIcon"></i>
-    </button>
     <span class="version-tag">v1.0.0</span>
   </div>
 </nav>
 
+
 <!-- Main Content -->
-<div class="main-wrapper" id="mainWrapper">
+<div class="main-wrapper" id="mainWrapper" >
   <!-- Topbar -->
   <header class="topbar">
     <button class="sidebar-toggle" id="sidebarToggle">
@@ -84,12 +83,44 @@
       <span class="page-title">{% block page_title %}Dashboard{% endblock %}</span>
     </div>
     <div class="topbar-actions">
-      <span class="refresh-time" id="refreshTime"></span>
-      <button class="btn btn-sm btn-outline-secondary" onclick="location.reload()">
-        <i class="bi bi-arrow-clockwise"></i>
-      </button>
+      <div class="topbar-actions-right d-flex align-items-center gap-2">
+        <span class="refresh-time" id="refreshTime"></span>
+        <button class="btn btn-sm btn-outline-secondary" onclick="location.reload()" title="Refresh">
+          <i class="bi bi-arrow-clockwise"></i>
+        </button>
+      </div>
+
+      {# Session-aware user menu #}
+
+      {% set u = session.get('user') %}
+      {% if u %}
+      <div class="user-menu ms-2">
+        <div class="d-flex align-items-center gap-2">
+          <button class="theme-toggle topbar-theme-toggle" id="themeToggleTop" title="Toggle Dark Mode">
+            <i class="bi bi-moon-stars-fill" id="themeIconTop"></i>
+          </button>
+          <div class="avatar-circle" aria-hidden="true">
+            <i class="bi bi-person-fill"></i>
+          </div>
+          <div class="d-none d-md-block">
+            <div class="fw-semibold" style="font-size:13px">{{ u.username }}</div>
+            <span class="badge user-role-badge">{{ u.role|capitalize }}</span>
+          </div>
+          <a class="btn btn-sm btn-outline-secondary" href="{{ url_for('logout') }}" title="Logout">
+            <i class="bi bi-box-arrow-right"></i>
+          </a>
+        </div>
+      </div>
+      {% endif %}
+
+
+
+
     </div>
   </header>
+
+
+
 
   <!-- Page Content -->
   <main class="page-content">

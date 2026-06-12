@@ -1,35 +1,33 @@
-# UI/UX Enhancement Phase (Enterprise BI)
+# TODO.md — Phase 3 (Enterprise Auth & UX Enhancement)
 
-## Step 1 — Design system + dark mode
-- [ ] Update `static/css/style.css` with Inter font, deep-blue/emerald/cyan palette
-- [ ] Implement `data-theme="dark"` CSS variables with accessible contrast
-- [ ] Create glassmorphism KPI base styles + consistent sizing
+## Auth + Security
+- [ ] Add session secret key and Flask session configuration in `app.py`
+- [ ] Implement `GET /login`, `POST /login`, and `GET /logout`
+- [ ] Implement password verification using `users` table in `database.py`
+- [ ] Add `@login_required` decorator
+- [ ] Protect dashboard page routes and all `/api/*` routes
+- [ ] Redirect unauthenticated users to login (with `next`)
 
-## Step 2 — Premium pagination + table polish (suppliers first)
-- [ ] Redesign `buildPagination()` and add pagination summary (“Showing x–y of z”)
-- [ ] Add records-per-page selector UI (front-end only, backend already supports `per_page`)
-- [ ] Add sticky headers, compact rows, alternating colors, hover effects
+## UI: Login + Session-Aware Layout
+- [ ] Create `templates/login.html` (glassmorphism card, email/password, demo credentials)
+- [ ] Update `templates/base.html`:
+  - [ ] Welcome banner (user role badge + login status + dynamic datetime)
+  - [ ] Top navigation user menu (avatar/name/role + logout)
+  - [ ] Ensure layout stays compatible with existing dark mode
 
-## Step 3 — Chart containers + loading/skeleton
-- [ ] Make `.chart-card`/`.chart-body` heights equal per row with responsive behavior
-- [ ] Add chart fade-in animations
-- [ ] Add skeleton loaders for KPIs and charts while fetch runs
+## Enterprise Widgets
+- [ ] Add backend endpoint(s) for notifications + compute dynamic values from DB
+- [ ] Add activity endpoint returning latest 10 activities
+- [ ] Update `templates/index.html` to render notifications + activity timeline
 
-## Step 4 — Template spacing density + hierarchy
-- [ ] Reduce excessive Bootstrap spacing across: index, suppliers, buyers, collection, market, analytics, reports
-- [ ] Ensure consistent alignment and remove dead space
-- [ ] Add trend badges/indicators in KPI markup
+## UI Polish
+- [ ] Add toast helper + API error handling
+- [ ] Add skeleton loading states
+- [ ] Add empty state handling for notifications/activity
+- [ ] Ensure hover effects + mobile responsiveness
 
-## Step 5 — Sidebar premium navigation + animations
-- [ ] Sidebar spacing/typography/icon alignment polish
-- [ ] Smooth collapse animation + better active indicator
-
-## Step 6 — Dark mode persistence + mobile sidebar drawer
-- [ ] Persist theme in `localStorage`
-- [ ] Implement mobile drawer behavior for sidebar
-
-## Step 7 — Final UI audit
-- [ ] Check alignment, typography, colors, responsiveness, empty/ loading states
-- [ ] Validate pagination controls on suppliers page
-- [ ] Run app and visually verify all pages
+## Validation
+- [ ] Run server and verify redirects
+- [ ] Confirm existing analytics/charts/KPI APIs are unchanged
+- [ ] Smoke test notifications/activity on authenticated session
 
